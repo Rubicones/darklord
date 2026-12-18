@@ -95,6 +95,19 @@ export const activeServants = (s: GameState) => servants(s).filter((p) => !p.out
 export const hintsIn = (p: Player) => p.hand.filter(isHint);
 export const actionsIn = (p: Player) => p.hand.filter(isAction);
 
+/** Сколько карт игрок доберёт кнопкой «Добрать» (с учётом колод и сброса). */
+export function refillCount(s: GameState, p: Player) {
+  const hints = Math.min(
+    Math.max(0, HAND_HINTS - hintsIn(p).length),
+    s.hintDeck.length + s.hintDiscard.length,
+  );
+  const actions = Math.min(
+    Math.max(0, HAND_ACTIONS - actionsIn(p).length),
+    s.actionDeck.length + s.actionDiscard.length,
+  );
+  return { hints, actions, total: hints + actions };
+}
+
 // ---------- mutation helpers (operate on a draft) ----------
 
 function log(s: GameState, text: string, tone: LogTone = "info", who?: string) {
@@ -351,6 +364,19 @@ function reduce(s: GameState, a: Action): boolean {
       if (!c) return false;
       p.hand.push(c);
       log(s, `${p.name} берёт карту ${a.kind === "hint" ? "намёка" : "действия"}`, "info", p.id);
+      return true;
+    }
+    case "refill": {
+      const p = getPlayer(s, a.by);
+      if (!p || s.phase !== "playing" || p.id === s.lordId || p.out) return false;
+      const before = p.hand.length;
+      const nHints = hintsIn(p).length;
+      const nActions = actionsIn(p).length;
+      if (nHints < HAND_HINTS) drawInto(s, p, "hint", HAND_HINTS - nHints);
+      if (nActions < HAND_ACTIONS) drawInto(s, p, "action", HAND_ACTIONS - nActions);
+      const got = p.hand.length - before;
+      if (got === 0) return false;
+      log(s, `${p.name} добирает карты (+${got})`, "info", p.id);
       return true;
     }
     case "look": {

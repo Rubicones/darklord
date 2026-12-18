@@ -81,6 +81,8 @@ export type Action =
   | { t: "stop"; by: string; action: string; hint?: string }
   | { t: "discard"; by: string; card: string }
   | { t: "draw"; by: string; kind: "hint" | "action" }
+  /** добрать руку до стартовых 3 намёков и 3 действий */
+  | { t: "refill"; by: string }
   | { t: "look"; to: string; reason?: string }
   | { t: "unlook"; to: string }
   | { t: "mercyDraw" }

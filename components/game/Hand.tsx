@@ -1,13 +1,13 @@
 "use client";
 
 import { BACK_ACTION, BACK_HINT, isHint } from "@/lib/cards";
-import { getPlayer, hintsIn, MAX_HINTS_PER_TURN } from "@/lib/game/engine";
-import { Avatar, CardImg, EyeOffIcon, LookPips } from "./bits";
+import { getPlayer, hintsIn, MAX_HINTS_PER_TURN, refillCount } from "@/lib/game/engine";
+import { Avatar, CardImg, CardsIcon, EyeOffIcon, LookPips } from "./bits";
 import { CardLabel } from "./cardview";
 import { useGame } from "./context";
 
 export function Hand() {
-  const { state, viewerId, openPlay, canActFor, controlAll, isHidden, requestReveal, hideHand, privacy } = useGame();
+  const { state, dispatch, viewerId, openPlay, canActFor, controlAll, isHidden, requestReveal, hideHand, privacy } = useGame();
   const p = getPlayer(state, viewerId);
   if (!p) {
     return (
@@ -23,6 +23,8 @@ export function Hand() {
   const nHints = hintsIn(p).length;
   const firstAction = hand.findIndex((c) => !isHint(c));
   const hidden = isHidden(p.id);
+  const canRefill = interactive && !hidden && state.phase === "playing" && p.id !== state.lordId;
+  const refill = refillCount(state, p);
 
   return (
     <section className="relative">
@@ -33,6 +35,20 @@ export function Hand() {
         <span className="ml-auto shrink-0 text-xs text-parch/50">
           {nHints} нам. · {p.hand.length - nHints} дейст.
         </span>
+        {canRefill && (
+          <button
+            className="btn btn-ghost min-h-8 shrink-0 px-2.5 text-xs"
+            disabled={refill.total === 0}
+            onClick={() => dispatch({ t: "refill", by: p.id })}
+            title={
+              refill.total > 0
+                ? `Добрать до 3 намёков и 3 действий: +${refill.hints} нам., +${refill.actions} дейст.`
+                : "Рука полна или колоды пусты"
+            }
+          >
+            <CardsIcon size={13} /> Добрать{refill.total > 0 ? ` +${refill.total}` : ""}
+          </button>
+        )}
         {controlAll && privacy && !hidden && (
           <button className="btn btn-ghost min-h-8 shrink-0 px-2.5 text-xs" onClick={hideHand} aria-label="Спрятать карты">
             <EyeOffIcon size={15} /> Спрятать
